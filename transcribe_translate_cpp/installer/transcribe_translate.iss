@@ -8,7 +8,7 @@
 ; =============================================================================
 
 #define AppName      "Transcribe & Translate"
-#define AppVersion   "1.1.0"
+#define AppVersion   "1.2.0"
 #define AppPublisher "David Vickers"
 #define Dist         SourcePath + "..\dist"
 
@@ -237,6 +237,78 @@ begin
   else
     Delete(Paths, P - 1, Length(Dir) + 1);
   RegWriteExpandStringValue(PathRootKey(), PathKey(), 'Path', Paths);
+end;
+
+// ---- The older programs Transcribe & Translate replaces ---------------------------------
+// Transcribe, Translate and Speech Translate were installed on their own before. When one is
+// found (for this user or for all users), the installer offers to remove it with its own
+// uninstaller, before the files are copied. Their downloaded models are kept.
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
+  OldCount = 3;
+
+function OldName(I: Integer): String;
+begin
+  case I of
+    0: Result := 'Transcribe';
+    1: Result := 'Translate';
+  else Result := 'Speech Translate';
+  end;
+end;
+
+function OldAppId(I: Integer): String;
+begin
+  case I of
+    0: Result := '{6B3F2C1E-8D4A-4F7B-9E21-5C0A7D93B4E8}';
+    1: Result := '{A4D7E9B2-3C61-4E8F-B5A0-71F2C8D94E36}';
+  else Result := '{D2B8F4A7-5E13-4C9A-8F60-3A7C1E29B5D4}';
+  end;
+end;
+
+// The uninstaller of an older program, '' when it isn't installed.
+function OldUninstaller(I: Integer): String;
+var
+  Key, Cmd: String;
+begin
+  Result := '';
+  Key := UninstallKey + OldAppId(I) + '_is1';
+  if RegQueryStringValue(HKEY_CURRENT_USER, Key, 'UninstallString', Cmd) then Result := Cmd
+  else if IsWin64 and RegQueryStringValue(HKLM64, Key, 'UninstallString', Cmd) then Result := Cmd
+  else if RegQueryStringValue(HKLM32, Key, 'UninstallString', Cmd) then Result := Cmd;
+  Result := RemoveQuotes(Result);
+  if (Result <> '') and not FileExists(Result) then Result := '';  // a stale entry
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I, Code: Integer;
+  Names: String;
+  Found: array of String;
+begin
+  Result := '';
+  SetArrayLength(Found, OldCount);
+  Names := '';
+  for I := 0 to OldCount - 1 do begin
+    Found[I] := OldUninstaller(I);
+    if Found[I] <> '' then Names := Names + '    ' + OldName(I) + #13#10;
+  end;
+  if Names = '' then exit;
+  // Unattended (/SILENT, /VERYSILENT): they are kept.
+  // (No line here starts with "#": the preprocessor would read it as a directive.)
+  Names := 'Transcribe & Translate replaces these older programs, which are installed on this computer:' + #13#10#13#10 + Names;
+  if SuppressibleMsgBox(Names + #13#10 + 'Remove them now? Their downloaded models are kept.',
+       mbConfirmation, MB_YESNO, IDNO) <> IDYES then exit;
+  for I := 0 to OldCount - 1 do
+    if Found[I] <> '' then begin
+      Code := 0;
+      // ShellExec, not Exec: an uninstaller of an install for all users asks for
+      // administrator rights, which Exec can't give it.
+      if not ShellExec('', Found[I], '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOW,
+                       ewWaitUntilTerminated, Code) then
+        Log(Format('Could not start the uninstaller of %s (error %d)', [OldName(I), Code]))
+      else if OldUninstaller(I) <> '' then
+        Log('Note: ' + OldName(I) + ' is still installed (its uninstaller was cancelled or failed)');
+    end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

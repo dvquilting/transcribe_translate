@@ -2,6 +2,7 @@
 rem ===========================================================================
 rem  Builds the Windows installer:
 rem    installer\output\TranscribeTranslate-<version>-setup.exe
+rem  (older TranscribeTranslate-*-setup.exe files there are removed once it is built).
 rem
 rem  Needs Inno Setup 6 or 7 (free):  winget install JRSoftware.InnoSetup
 rem  Runs build_all.bat first if dist\ hasn't been built yet.
@@ -32,6 +33,19 @@ for %%f in (transcribe_translate.exe tt_engine.exe tt_translate.dll) do (
 echo [INFO] Compiling the installer (compressing takes a few minutes) ...
 "%ISCC%" /Qp installer\transcribe_translate.iss
 if errorlevel 1 (echo [ERROR] Inno Setup failed. & exit /b 1)
+
+rem Only the new installer is kept: older TranscribeTranslate-*-setup.exe files go
+rem (after a successful build, so a failed one never leaves you without any).
+set "VER="
+for /f "tokens=3 delims= " %%v in ('findstr /b /c:"#define AppVersion" installer\transcribe_translate.iss') do set "VER=%%~v"
+if defined VER (
+    for %%f in (installer\output\TranscribeTranslate-*-setup.exe) do (
+        if /i not "%%~nxf"=="TranscribeTranslate-%VER%-setup.exe" (
+            echo [INFO] Removing the older installer %%~nxf
+            del /q "%%f"
+        )
+    )
+)
 
 echo.
 for %%f in (installer\output\*.exe) do echo [SUCCESS] %%~ff  (%%~zf bytes)

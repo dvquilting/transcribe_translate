@@ -60,7 +60,7 @@ QString help_html(bool all_tables) {
         "<ul>"
         "<li><b>Voice:</b> <i>Clone the speaker's voice</i> copies the voice from up to about 30 seconds of the "
         "original speech; it needs the confirmation that the speaker agreed. <i>Built-in voice</i> uses the model's own "
-        "voice.</li>"
+        "voice. Qwen3-TTS speaks its built-in voice with its smaller 0.6B model (downloaded once, about 1 GB).</li>"
         "<li>With <b>several speakers</b>, each speaker's own voice is cloned from their own speech (tick that every "
         "speaker agreed). A speaker with too little clear speech (no stretch of 3 seconds or more) gets the model's "
         "built-in voice instead.</li>"

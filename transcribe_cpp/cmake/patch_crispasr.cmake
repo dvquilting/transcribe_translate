@@ -256,3 +256,23 @@ tmx_patch_source(TMX_PATCH_DIARIZE_TIMING_2 src/core/foxnose_pipeline.cpp "speak
         std::fflush(stdout);
     }
     res.reason = est.reason ? est.reason : "";]=])
+
+# qwen3-tts: a voice pack made for another model size (the default pack has a
+# 1024-value speaker embedding, for the 0.6B model; the 1.7B model reads 2048)
+# is refused with a message, instead of reading past the tensor - which stops
+# the whole program (ggml: "tensor read out of bounds").
+tmx_patch_source(TMX_PATCH_VOICEPACK_SIZE src/qwen3_tts.cpp "qwen3-tts voice pack size check"
+[=[        if ((int)c->runtime_spk_emb.size() == d) {
+            spk_buf = c->runtime_spk_emb; // override spk from set_voice_prompt
+        } else {
+            ggml_backend_tensor_get(spk_t, spk_buf.data(), 0, (size_t)d * sizeof(float));
+        }]=]
+[=[        if ((int)c->runtime_spk_emb.size() == d) {
+            spk_buf = c->runtime_spk_emb; // override spk from set_voice_prompt
+        } else if (ggml_nelements(spk_t) != (int64_t)d) {
+            fprintf(stderr, "qwen3_tts: voice '%s' was made for another model size (%lld values, this model needs %d)\n",
+                    voice_name.c_str(), (long long)ggml_nelements(spk_t), d);
+            return false;
+        } else {
+            ggml_backend_tensor_get(spk_t, spk_buf.data(), 0, (size_t)d * sizeof(float));
+        }]=])

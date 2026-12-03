@@ -568,7 +568,7 @@ int dub_main(const std::vector<std::string>& argv) {
                         if (!multi)
                             throw std::runtime_error("found no 3-14 s stretch of speech to clone the voice from (use "
                                                      "--voice-file)");
-                        say("Voice : " + who(v) + "built-in voice of " + tm.display +
+                        say("Voice : " + who(v) + "built-in voice of " + (tm.key == "qwen3-tts" ? std::string("Qwen3-TTS 0.6B") : tm.display) +
                             " (too little clear speech to clone: no 3-14 s stretch)");
                         continue;
                     }
@@ -613,7 +613,8 @@ int dub_main(const std::vector<std::string>& argv) {
                     if (sample.size() < (size_t)mix_rate) {
                         if (!multi)
                             throw std::runtime_error("the voice sample is shorter than 1 s (do the subtitles match the media?)");
-                        say("Voice : " + who(v) + "built-in voice of " + tm.display + " (too little clear speech to clone)");
+                        say("Voice : " + who(v) + "built-in voice of " + (tm.key == "qwen3-tts" ? std::string("Qwen3-TTS 0.6B") : tm.display) +
+                            " (too little clear speech to clone)");
                         v.ref_text.clear();
                         continue;
                     }
@@ -643,25 +644,10 @@ int dub_main(const std::vector<std::string>& argv) {
         release(mono), release(vocals_mono);
         separator.reset();
         if (a.background == "none") release(original);
-        bool any_clone = false;
-        for (const Voice& v : voices) any_clone = any_clone || v.clone;
+        bool any_clone = false, any_builtin = false;
+        for (const Voice& v : voices) any_clone = any_clone || v.clone, any_builtin = any_builtin || !v.clone;
 
         // ---- 4. TTS model and voice -------------------------------------------------
-        say("Loading " + tm.display + " (first run downloads " + tm.size + ") ...");
-        const Bundle tb = ensure_bundle(tm.backend, a.models_dir);
-        // Closed after the last line is spoken: the model is the largest thing in
-        // memory and isn't needed for mixing and encoding.
-        auto tts = std::make_unique<Session>(tb.primary, tm.backend, eo);
-        const CrispApi& api = crispasr();
-        // qwen3-tts and OmniVoice take their audio tokenizer as the companion file;
-        // CosyVoice3 finds its flow/vocoder files next to the main model itself.
-        if (!tb.companion.empty() && tm.key != "cosyvoice3")
-            api.crispasr_session_set_codec_path(tts->get(), tb.companion.c_str());
-        api.crispasr_session_set_target_language(tts->get(), a.target.c_str());
-        api.crispasr_session_set_tts_seed(tts->get(), 1234);
-        const int tts_rate = api.crispasr_session_output_sample_rate(tts->get());
-        if (tts_rate <= 0) throw std::runtime_error("the speech model reported no sample rate");
-
         // Voice order matters: the AI disclosure, and every line in a built-in
         // voice, must be synthesized in a neutral voice BEFORE a clone is
         // installed (CrispASR refuses otherwise).
@@ -669,11 +655,44 @@ int dub_main(const std::vector<std::string>& argv) {
         //               default voice pack first;
         //   cosyvoice3: its default bank voice (zero_shot) is used until set_voice;
         //   omnivoice : speaks in its own voice without a prompt.
-        if (tm.key == "qwen3-tts") {
-            for (const auto& x : tb.extras)
-                if (x.find("voice-default") != std::string::npos)
-                    api.crispasr_session_set_voice(tts->get(), x.c_str(), nullptr);
-        }
+        // Qwen3-TTS's default voice pack is made for the 0.6B model: its speaker
+        // embedding has 1024 values, and the 1.7B model reads 2048 from it (past
+        // its end: ggml stops the program, "tensor read out of bounds"). So the
+        // lines in the built-in voice are spoken with Qwen3-TTS 0.6B and that
+        // pack, and the cloned voices with the 1.7B model, loaded after them.
+        const bool small_builtin = tm.key == "qwen3-tts" && tm.backend != "qwen3-tts" && any_builtin;
+        const char* const kSmallBackend = "qwen3-tts";  // Qwen3-TTS 0.6B Base (CrispASR's name)
+        const std::string builtin_display = small_builtin ? std::string("Qwen3-TTS 0.6B") : tm.display;
+        const CrispApi& api = crispasr();
+        // Closed after the last line is spoken: the model is the largest thing in
+        // memory and isn't needed for mixing and encoding.
+        std::unique_ptr<Session> tts;
+        std::string tts_backend;  // the one open now
+        int tts_rate = 0;
+        auto open_tts = [&](const std::string& backend, const std::string& display, const std::string& size) {
+            tts.reset();  // never two speech models in memory at once
+            say("Loading " + display + " (first run downloads " + size + ") ...");
+            const Bundle tb = ensure_bundle(backend, a.models_dir);
+            tts = std::make_unique<Session>(tb.primary, backend, eo);
+            tts_backend = backend;
+            // qwen3-tts and OmniVoice take their audio tokenizer as the companion file;
+            // CosyVoice3 finds its flow/vocoder files next to the main model itself.
+            if (!tb.companion.empty() && tm.key != "cosyvoice3")
+                api.crispasr_session_set_codec_path(tts->get(), tb.companion.c_str());
+            api.crispasr_session_set_target_language(tts->get(), a.target.c_str());
+            api.crispasr_session_set_tts_seed(tts->get(), 1234);
+            tts_rate = api.crispasr_session_output_sample_rate(tts->get());
+            if (tts_rate <= 0) throw std::runtime_error("the speech model reported no sample rate");
+            // The 1.7B model only speaks in cloned voices when the 0.6B one has the
+            // built-in voice: it never needs (and must not use) the default pack.
+            if (tm.key == "qwen3-tts" && !(small_builtin && backend == tm.backend)) {
+                for (const auto& x : tb.extras)
+                    if (x.find("voice-default") != std::string::npos)
+                        api.crispasr_session_set_voice(tts->get(), x.c_str(), nullptr);
+            }
+        };
+        if (small_builtin) open_tts(kSmallBackend, builtin_display + " for the built-in voice", "1.0 GB");
+        else open_tts(tm.backend, tm.display, tm.size);
 
         bool cloned = false;
         std::vector<float> disclaimer;
@@ -691,18 +710,6 @@ int dub_main(const std::vector<std::string>& argv) {
                 if (n > 0) disclaimer = resample(std::vector<float>(d, d + n), tts_rate, mix_rate);
                 api.crispasr_pcm_free(d);
             }
-            if (tm.key == "cosyvoice3") {
-                if (a.keep_accent) api.crispasr_session_set_tts_reference_language(tts->get(), a.target.c_str());
-                else if (a.source != "auto") api.crispasr_session_set_tts_reference_language(tts->get(), a.source.c_str());
-                // (source unknown: CrispASR identifies the sample's language from its transcript)
-            } else if (a.source != "auto") {
-                api.crispasr_session_set_tts_reference_language(tts->get(), a.source.c_str());
-            }
-            api.crispasr_session_accept_marking_responsibility(
-                tts->get(), multi ? "tt_engine dub: output is watermarked and carries an AI disclosure; "
-                                    "the user confirmed every speaker's consent (--i-have-rights)"
-                                  : "tt_engine dub: output is watermarked and carries an AI disclosure; "
-                                    "the user confirmed the speaker's consent (--i-have-rights)");
             // Each sample is handed over as a WAV file that stays until the end of
             // the dub: CosyVoice3 reads it again when it speaks the first line
             // (crispasr_session_set_voice_samples deletes its own temporary copy
@@ -723,9 +730,26 @@ int dub_main(const std::vector<std::string>& argv) {
                 release(v.ref);
             }
         }
+        // The session that speaks the cloned voices: the language of the samples, and
+        // the caller's attestation (the dub adds the disclosure and is watermarked).
+        auto prepare_clone_session = [&] {
+            if (tm.key == "cosyvoice3") {
+                if (a.keep_accent) api.crispasr_session_set_tts_reference_language(tts->get(), a.target.c_str());
+                else if (a.source != "auto") api.crispasr_session_set_tts_reference_language(tts->get(), a.source.c_str());
+                // (source unknown: CrispASR identifies the sample's language from its transcript)
+            } else if (a.source != "auto") {
+                api.crispasr_session_set_tts_reference_language(tts->get(), a.source.c_str());
+            }
+            api.crispasr_session_accept_marking_responsibility(
+                tts->get(), multi ? "tt_engine dub: output is watermarked and carries an AI disclosure; "
+                                    "the user confirmed every speaker's consent (--i-have-rights)"
+                                  : "tt_engine dub: output is watermarked and carries an AI disclosure; "
+                                    "the user confirmed the speaker's consent (--i-have-rights)");
+        };
+        if (any_clone && tts_backend == tm.backend) prepare_clone_session();
         if (!any_clone)
-            say(multi && voices.size() > 1 ? "Voice : built-in voice of " + tm.display + " for every speaker"
-                                           : "Voice : built-in voice of " + tm.display);
+            say(multi && voices.size() > 1 ? "Voice : built-in voice of " + builtin_display + " for every speaker"
+                                           : "Voice : built-in voice of " + builtin_display);
         // Install a speaker's cloned voice (the accent notes are said once).
         bool accent_said = false;
         auto install = [&](const Voice& v) {
@@ -873,6 +897,10 @@ int dub_main(const std::vector<std::string>& argv) {
             }
             ++tried;
             if (voices[voice_of[i]].clone && installed != voice_of[i]) {
+                if (tts_backend != tm.backend) {  // the built-in voice's lines are done: the cloning model now
+                    open_tts(tm.backend, tm.display, tm.size);
+                    prepare_clone_session();
+                }
                 install(voices[voice_of[i]]);
                 installed = voice_of[i];
             }
