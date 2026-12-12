@@ -31,7 +31,7 @@ else()
     target_link_libraries(tt_engine PRIVATE ${CMAKE_DL_LIBS})  # dlopen of the translation library
 endif()
 if(MINGW)
-    target_link_options(tt_engine PRIVATE -static)
+    target_link_options(tt_engine PRIVATE)
 endif()
 
 if(GGML_VULKAN AND MSVC)

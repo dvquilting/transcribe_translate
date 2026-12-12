@@ -79,7 +79,7 @@ else()
     target_link_options(tt_translate PRIVATE -Wl,--exclude-libs,ALL -Wl,-Bsymbolic)
 endif()
 if(MINGW)
-    target_link_options(tt_translate PRIVATE -static)
+    target_link_options(tt_translate PRIVATE)
 endif()
 
 if(GGML_VULKAN AND MSVC)

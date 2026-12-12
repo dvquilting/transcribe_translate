@@ -109,19 +109,24 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-gui --output-on-failure || die 
 
 if [[ $ONLY_GUI == 0 ]]; then
     echo "[INFO] Backends: CPU, CUDA=$CUDA_FLAG, Vulkan=$VULKAN_FLAG"
-    COMMON=(-DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=OFF -DGGML_STATIC=ON
+    COMMON=(-DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=OFF
             -DGGML_CUDA="$CUDA_FLAG" -DGGML_CUDA_NO_VMM=ON "-DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHS"
             -DGGML_VULKAN="$VULKAN_FLAG")
     # ---- 3. tt_engine: CrispASR's own build with our program injected ----------
     echo "[INFO] ===== tt_engine (CrispASR) ====="
-    cmake -S third_party/CrispASR -B build-engine -G "$GEN" "${COMMON[@]}" \
+    # GGML_STATIC=ON: the engine is a static executable, and it links OpenMP's
+    # static runtime (libgomp.a) in. That must NOT reach libtt_translate.so, a
+    # shared library: a static libgomp.a cannot go into one (TLS relocations).
+    cmake -S third_party/CrispASR -B build-engine -G "$GEN" "${COMMON[@]}" -DGGML_STATIC=ON \
           -DCMAKE_PROJECT_crispasr_INCLUDE="$ROOT/cmake/engine_overlay.cmake" \
           -DBUILD_SHARED_LIBS=OFF -DCRISPASR_BUILD_TESTS=OFF -DCRISPASR_BUILD_EXAMPLES=OFF -DCRISPASR_BUILD_SERVER=OFF
     echo "[INFO] Compiling with $JOBS jobs (the CUDA kernels take a long time on the first build) ..."
     cmake --build build-engine --target tt_engine -j "$JOBS"
     # ---- 4. libtt_translate.so: llama.cpp with its own ggml -----------------------
     echo "[INFO] ===== libtt_translate.so (llama.cpp) ====="
-    cmake -S src/translate -B build-translate -G "$GEN" "${COMMON[@]}"
+    # GGML_STATIC=OFF: explicitly override any cache entry from an older run.
+    cmake -S src/translate -B build-translate -G "$GEN" "${COMMON[@]}" -DGGML_STATIC=OFF \
+
     cmake --build build-translate --target tt_translate -j "$JOBS"
 fi
 
