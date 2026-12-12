@@ -20,7 +20,7 @@ set "QT_DIR=C:\Qt\6.11.0\mingw_64"
 set "QT_TOOLS=C:\Qt\Tools"
 rem Tested versions. cmake\patch_crispasr.cmake and src\engine\crispasr_api.h
 rem match this CrispASR; update them together.
-set "CRISPASR_COMMIT=199de52d9068aeba366dd95d09a96bb45b2a7a14"
+set "CRISPASR_COMMIT=ce620b0cf3686d3a1a98ad1777ab85005aba5d7f"
 set "LLAMA_COMMIT=bd4eeaa047006cb1fe71999fbd11134b5836e167"
 set "MINIZ_COMMIT=2948eebafc5b9f1c69bebed80333e403a09bd62d"
 rem PDFium, for reading PDFs: a prebuilt release of

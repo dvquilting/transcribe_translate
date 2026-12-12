@@ -61,7 +61,7 @@ QString absolutePath(QString path) {
 
 // The speech models offered here, in menu order (data in ../common/src/model_catalog.cpp).
 // Parakeet Redux is left out: an experimental small model of the command-line program.
-const char* const kAsrChoices[] = {"parakeet-ultra", "qwen", "granite", "cohere", "ark"};
+const char* const kAsrChoices[] = {"parakeet-ultra", "qwen", "granite", "cohere", "cohere2", "cohere2-nano", "ark"};
 
 bool isVideoFile(const QString& path) {
     static const QStringList ext = {QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("mov"),

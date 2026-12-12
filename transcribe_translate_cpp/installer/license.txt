@@ -24,7 +24,7 @@ each one is used, and are covered by their own licences:
     Parakeet Ultra / Redux ..... CC-BY-4.0 (moondream, based on NVIDIA Parakeet)
     Qwen3-ASR-1.7B, aligner .... Apache 2.0 (Alibaba Qwen)
     Granite Speech 4.1 Plus .... Apache 2.0 (IBM)
-    Cohere Transcribe .......... Apache 2.0 (Cohere Labs)
+    Cohere Transcribe / 2 ...... Apache 2.0 (Cohere Labs)
     ARK-ASR-3B ................. see https://huggingface.co/AutoArk-AI/ARK-ASR-3B
     PCS punctuation model ...... Apache 2.0
     Qwen3-4B-Instruct (AI options) Apache 2.0 (Alibaba Qwen)

@@ -32,7 +32,7 @@ QString help_html(bool all_tables) {
         "spoken language.</p>"
         "<ul>"
         "<li><b>Spoken language:</b> most models can detect it (<i>Detect automatically</i>); choosing it is more "
-        "reliable, and Cohere Transcribe needs it.</li>"
+        "reliable, and the original Cohere Transcribe needs it (Cohere Transcribe 2 can detect it).</li>"
         "<li>Parakeet works on the whole file at once. The other models listen to it in pieces (30 seconds to a few minutes); "
         "for them, <b>Word-level subtitle timing</b> (under Advanced) uses an extra model to time each word, which "
         "gives better-timed subtitles.</li>"

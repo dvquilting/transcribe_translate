@@ -155,6 +155,11 @@ static void test_catalog() {
     CHECK(pk::find_asr_model("parakeet-ultra") && !pk::find_asr_model("nope"));
     CHECK(pk::find_asr_model("cohere") && pk::find_asr_model("cohere")->needs_language);
     CHECK(pk::find_asr_model("qwen") && !pk::find_asr_model("qwen")->needs_language);
+    // Cohere Transcribe 2 (2B and Nano): the "cohere_v2" backend detects the language.
+    for (const char* key : {"cohere2", "cohere2-nano"}) {
+        const pk::AsrModel* m = pk::find_asr_model(key);
+        CHECK(m && m->backend == "cohere_v2" && !m->needs_language && m->chunked && m->max_chunk_seconds == 30.0);
+    }
     // CrispASR chooses the model type from these file names.
     CHECK(pk::aligner_model().file.find("forced-aligner") != std::string::npos);
     CHECK(pk::punctuation_model().file.find("pcs") != std::string::npos);

@@ -74,6 +74,10 @@ const ModelChoice kModels[] = {
      "IBM. Very accurate; English, French, German, Spanish, Portuguese. Audio is processed in 30 s chunks."},
     {"cohere", "Cohere Transcribe",
      "Very accurate; 14 languages. Choose the spoken language (it can't detect it). 30 s chunks."},
+    {"cohere2", "Cohere Transcribe 2",
+     "Very accurate; 14 languages; detects the language itself. 30 s chunks."},
+    {"cohere2-nano", "Cohere Transcribe 2 Nano",
+     "Small and fast; 14 languages; detects the language itself. 30 s chunks."},
     {"parakeet-redux", "Parakeet Redux", "Small ternary Parakeet variant."},
 };
 
@@ -101,7 +105,7 @@ QString TranscribePage::helpHtml() {
         "<ul>"
         "<li><b>Model:</b> Parakeet works on the whole file at once and detects the language itself. ARK, Qwen, "
         "Granite and Cohere listen in chunks (30 seconds by default) and are given the <b>Language</b> you choose; "
-        "Cohere can't detect it, so it needs it.</li>"
+        "the original Cohere Transcribe can't detect it, so it needs it (Cohere Transcribe 2 can).</li>"
         "<li><b>Save as:</b> any of plain text (in paragraphs), subtitles with the time of each line, a Word "
         "document and a PDF. The corrected copy and the summary are saved in the same document formats. The files "
         "go next to the input unless you choose another output file.</li>"
@@ -161,7 +165,7 @@ namespace {
 // Models whose audio we cut into chunks (and that take a language).
 bool isChunkedModel(const QString& key) {
     return key == QLatin1String("ark") || key == QLatin1String("qwen") || key == QLatin1String("granite") ||
-           key == QLatin1String("cohere");
+           key == QLatin1String("cohere") || key == QLatin1String("cohere2") || key == QLatin1String("cohere2-nano");
 }
 
 const char* kMediaFilter =
@@ -301,8 +305,8 @@ void TranscribePage::buildUi() {
 
     languageCombo_ = new QComboBox;
     for (const auto& [k, n] : kLanguages) languageCombo_->addItem(n, QString::fromLatin1(k));
-    languageCombo_->setToolTip(tr("Spoken language, used by ARK, Qwen, Granite and Cohere (Cohere needs it set). "
-                                  "Parakeet detects it automatically."));
+    languageCombo_->setToolTip(tr("Spoken language, used by the chunked models (the original Cohere needs it set). "
+                                  "Parakeet and Cohere Transcribe 2 detect it automatically."));
     of->addRow(tr("Language:"), languageCombo_);
     root->addWidget(opts);
 

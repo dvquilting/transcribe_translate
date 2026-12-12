@@ -29,6 +29,14 @@ const std::vector<AsrModel>& asr_models() {
         {"cohere", "Cohere Transcribe", "cohere", "cohere-transcribe-q8_0.gguf",
          std::string(kHf) + "cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q8_0.gguf", "2.4 GB", true, 30.0,
          true, "Very accurate, 14 languages. Choose the spoken language."},
+        // Cohere Transcribe 2.0 (2B): the successor, with automatic language
+        // detection. Needs CrispASR v0.8.57+ (the "cohere_v2" backend).
+        {"cohere2", "Cohere Transcribe 2", "cohere_v2", "cohere-transcribe-2-q8_0.gguf",
+         std::string(kHf) + "cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf", "2.3 GB", true, 30.0,
+         false, "Very accurate, 14 languages; detects the language itself."},
+        {"cohere2-nano", "Cohere Transcribe 2 Nano", "cohere_v2", "cohere-transcribe-2-nano-q8_0.gguf",
+         std::string(kHf) + "cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf", "504 MB",
+         true, 30.0, false, "Small, fast; detects the language itself (14 languages)."},
         {"parakeet-redux", "Parakeet Redux", "parakeet", "parakeet-redux-q4_k.gguf",
          std::string(kHf) + "cstr/parakeet-redux-GGUF/resolve/main/parakeet-redux-q4_k.gguf", "402 MB", false, 0.0, false,
          "Small ternary Parakeet variant."},

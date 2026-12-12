@@ -197,12 +197,12 @@ std::vector<double> top_eigenvectors(const std::vector<double>& m, int n, int k,
 tmx_patch_source(TMX_PATCH_EIGEN_2 src/core/spectral_diarize.cpp "faster voice grouping (single run)"
 [=[    auto run = [&](int k) {
         std::vector<int> lab = spectral_labels(aff.data(), n, k, seed);
-        return refine_spherical(x, n, d, lab);
+        return refine_spherical(x, n, d, lab, 8, n_threads);
     };
 ]=]
 [=[    auto run = [&](int k) {
         std::vector<int> lab = spectral_labels(aff.data(), n, k, seed);
-        return refine_spherical(x, n, d, lab);
+        return refine_spherical(x, n, d, lab, 8, n_threads);
     };
     // tt_engine: a single spectral run gets all the threads.
     const int tt_all_threads = core_parallel::resolve_threads(n, n_threads);

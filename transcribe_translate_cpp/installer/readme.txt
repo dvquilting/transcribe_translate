@@ -36,8 +36,8 @@ Speech translation
 ------------------
 1. Choose the audio or video file.
 2. Step 1: the speech model and the spoken language ("Detect automatically"
-   works for most models; Cohere Transcribe needs it set). Tick "Several
-   speakers" to find who speaks when; you can listen to and name each one.
+   works for most models; the original Cohere Transcribe needs it set). Tick
+   "Several speakers" to find who speaks when; you can listen to and name each one.
 3. Step 2: the translation model and the language to translate into.
 4. Optional, Step 3: dubbed audio (see below).
 5. Choose what to save, and press Translate.
