@@ -25,7 +25,7 @@ on()  { [[ "$1" == on || "$1" == ON || "$1" == 1 ]]; }
 
 # Tested versions. cmake/patch_crispasr.cmake and src/engine/crispasr_api.h match
 # this CrispASR; update them together.
-CRISPASR_COMMIT=199de52d9068aeba366dd95d09a96bb45b2a7a14
+CRISPASR_COMMIT=ce620b0cf3686d3a1a98ad1777ab85005aba5d7f
 LLAMA_COMMIT=bd4eeaa047006cb1fe71999fbd11134b5836e167
 MINIZ_COMMIT=2948eebafc5b9f1c69bebed80333e403a09bd62d
 # PDFium, for reading PDFs: a prebuilt release of
